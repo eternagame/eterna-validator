@@ -5,7 +5,7 @@
   fetch_puzzles.py --lab 16022932 --out puzzles.csv
 
 Reads the public Eterna API (no login needed); Python 3 standard library only.
-Columns written: puzzle_id, title, folder, structure, constraints, locks, begin_sequence.
+Columns written: puzzle_id, title, folder, structure, constraints, locks, begin_sequence, states.
 """
 import argparse, csv, json, sys, time, urllib.request
 
@@ -25,9 +25,34 @@ def lab_puzzle_ids(lab):
     return [str(p['nid']) for rnd in rounds for p in rnd['puzzles']]
 
 
+def needs_states(objective):
+    """True when the puzzle has several states, or a state that is not a plain MFE fold."""
+    states = json.loads(objective) if objective else []
+    return len(states) > 1 or any(st['type'] != 'single' for st in states)
+
+
+TAIL3 = 'AAAGAAACAACAACAACAAC'
+
+
 def puzzle_row(pid):
-    p = get('puzzle', pid)['puzzle']
+    return row(get('puzzle', pid)['puzzle'])
+
+
+def row(p):
+    """The validator's columns from one API puzzle record."""
     struct = p['secstruct']
+    locks = p['locks'] or 'o' * len(struct)
+    begin = p['beginseq'] or 'A' * len(struct)
+    objective = p['objective'] if needs_states(p['objective']) else ''
+    if p.get('usetails') not in (None, '', '0', 0, 'None'):
+        # The game folds these designs inside fixed, locked tails (EternaJS Puzzle.ts); ligand
+        # sites already count from the start of the 5' tail.
+        tail5 = 'GG' if str(p['usetails']) == '2' else 'GGAAA'
+        pad = lambda s: '.' * len(tail5) + s + '.' * len(TAIL3)
+        struct, begin = pad(struct), tail5 + begin + TAIL3
+        locks = 'x' * len(tail5) + locks + 'x' * len(TAIL3)
+        if objective:
+            objective = json.dumps([dict(st, secstruct=pad(st['secstruct'])) for st in json.loads(objective)])
     return {
         'puzzle_id': str(p['id']),
         'title': p['title'],
@@ -37,8 +62,10 @@ def puzzle_row(pid):
         'structure': struct,
         'constraints': p['constraints'] or '',
         # 'x' marks a base the player may not change; it keeps its begin_sequence letter
-        'locks': p['locks'] or 'o' * len(struct),
-        'begin_sequence': p['beginseq'] or 'A' * len(struct),
+        'locks': locks,
+        'begin_sequence': begin,
+        # one JSON entry per state (switches, ligand states); blank for a plain puzzle
+        'states': objective,
     }
 
 

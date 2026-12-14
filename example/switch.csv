@@ -1,0 +1,2 @@
+puzzle_id,title,folder,structure,constraints,locks,begin_sequence,states
+877668,[Switch] Basic RNA Switch,Vienna,.....................(((((............))))),"SHAPE,0,SHAPE,1",oooxxxxxxxooooooooxxxxxxooooooooooooooooooo,AAAAGGAUAUAAAAAAAAAGAAGGAAAAAAAAAAAAAAAAAAA,"[{""type"":""single"",""secstruct"":"".....................(((((............)))))""},{""type"":""aptamer"",""site"":[2,3,4,5,6,7,8,9,18,19,20,21,22,23,24],""concentration"":100,""secstruct"":""(((......(((....))).....)))................""}]"
